@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>UNO ULTRA PRO - Versión v10</title>
+<style>
+  :root{
+    --card-radius:16px;
+    --card-w:78px;
+    --card-h:118px;
+    --transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family: "Segoe UI", Inter, Roboto, system-ui, sans-serif;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    background: linear-gradient(270deg,#ff6b6b,#6b6bff,#3de87a,#ffd24d);
+    background-size: 1200% 1200%;
+    animation: bgShift 18s ease infinite;
+    color:#fff;
+    padding:14px;
+    overflow-x: hidden;
+  }
+  @keyframes bgShift {
+    0%{background-position:0% 50%}
+    50%{background-position:100% 50%}
+    100%{background-position:0% 50%}
+  }
+
+  header{
+    width:100%;
+    max-width:1100px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:8px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  h1{
+    font-size:clamp(1.4rem,4vw,2.2rem);
+    margin:0;
+    text-shadow:0 4px 18px rgba(0,0,0,0.35);
+    background: linear-gradient(45deg, #ffd24d, #ff6b6b, #6b6bff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .game-info {
+    display: flex;
+    gap: 15px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    background: rgba(0,0,0,0.3);
+    padding: 8px 15px;
+    border-radius: 20px;
+    backdrop-filter: blur(10px);
+  }
+
+  .music-control {
+    position: fixed;
+    top: 15px;
+    right: 15px;
+    z-index: 1000;
+    background: rgba(0,0,0,0.7);
+    border: none;
+    border-radius: 50%;
+    width: 50px;
+    height: 50px;
+    color: white;
+    font-size: 1.5rem;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    transition: var(--transition);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .music-control:hover {
+    background: rgba(255,255,255,0.2);
+    transform: scale(1.1);
+  }
+
+  .hand{
+    display:flex;
+    gap:10px;
+    padding:15px;
+    overflow-x:auto;
+    width:100%;
+    justify-content:center;
+    min-height: 140px;
+    align-items: center;
+    background: rgba(255,255,255,0.1);
+    border-radius: 12px;
+    margin: 10px 0;
+    backdrop-filter: blur(5px);
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+  .card{
+    width:var(--card-w);
+    height:var(--card-h);
+    border-radius:var(--card-radius);
+    border:4px solid #fff;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-weight:900;
+    font-size:1.8rem;
+    box-shadow:0 8px 25px rgba(0,0,0,0.4);
+    cursor:pointer;
+    flex-shrink:0;
+    transition: var(--transition);
+    user-select:none;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0) 50%);
+    z-index: 1;
+  }
+  .card > * {
+    position: relative;
+    z-index: 2;
+  }
+  .card:hover{
+    transform:translateY(-12px) scale(1.08);
+    box-shadow:0 20px 40px rgba(0,0,0,0.5);
+    border-color: #ffff88;
+  }
+  .card.playable {
+    animation: pulse 1.5s infinite;
+    border-color: #ffff00;
+    box-shadow: 0 0 20px rgba(255,255,0,0.5);
+  }
+  @keyframes pulse {
+    0% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-5px) scale(1.05); }
+    100% { transform: translateY(0) scale(1); }
+  }
+
+  .red{background:linear-gradient(145deg,#ff5b55,#c03630);color:#fff}
+  .green{background:linear-gradient(145deg,#48e07a,#167a45);color:#fff}
+  .blue{background:linear-gradient(145deg,#63c2ff,#1d5fa1);color:#fff}
+  .yellow{background:linear-gradient(145deg,#ffd54a,#b99108);color:#111}
+  .wild{background:linear-gradient(45deg,#ff4b4b,#ffd24d,#56e07e,#3fa7ff);color:#111}
+
+  .computer-card{
+    width:64px;
+    height:94px;
+    border-radius:12px;
+    background:repeating-linear-gradient(45deg,#2d2d2d,#2d2d2d 12px,#3c3c3c 12px,#3c3c3c 24px);
+    border:4px solid #fff;
+    box-shadow:0 8px 18px rgba(0,0,0,0.45);
+    flex-shrink:0;
+    transition: var(--transition);
+  }
+  .computer-card.playing {
+    animation: cpuPlay 0.5s ease-out;
+    transform: translateY(-20px);
+  }
+  @keyframes cpuPlay {
+    0% { transform: translateY(0); }
+    50% { transform: translateY(-30px); }
+    100% { transform: translateY(-20px); }
+  }
+
+  .center { 
+    display:flex;
+    gap:28px;
+    align-items:center;
+    justify-content:center;
+    width:100%;
+    margin:15px 0 25px;
+    position: relative;
+  }
+  #deck, #topCard{
+    width:108px;
+    height:150px;
+    border-radius:14px;
+    border:6px solid #fff;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:2.4rem;
+    box-shadow:0 12px 35px rgba(0,0,0,0.4);
+    transition: var(--transition);
+    position: relative;
+  }
+  #deck{
+    background:repeating-linear-gradient(45deg,#1f1f1f,#1f1f1f 12px,#333 12px,#333 24px);
+    cursor:pointer;
+  }
+  #deck:hover {
+    transform: scale(1.05) rotate(-5deg);
+    box-shadow: 0 15px 40px rgba(0,0,0,0.6);
+  }
+  #deck.draw-pulse {
+    animation: drawPulse 0.6s ease-out;
+  }
+  @keyframes drawPulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(0.9); }
+    100% { transform: scale(1); }
+  }
+  #topCard{
+    position:relative;
+    overflow: hidden;
+  }
+  #topCard::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.15) 0%, rgba(255,255,255,0) 50%);
+  }
+
+  .chosen-marker{
+    position:absolute;
+    right:10px;
+    bottom:10px;
+    width:22px;
+    height:22px;
+    border-radius:50%;
+    border:3px solid rgba(255,255,255,0.9);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  }
+
+  #status{
+    font-weight:800;
+    text-shadow:0 3px 12px rgba(0,0,0,0.4);
+    margin-top:10px;
+    font-size: 1.1rem;
+    padding: 10px 20px;
+    background: rgba(0,0,0,0.3);
+    border-radius: 20px;
+    backdrop-filter: blur(5px);
+    min-height: 45px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  .status-turn {
+    animation: statusPulse 2s infinite;
+  }
+  @keyframes statusPulse {
+    0% { background: rgba(0,0,0,0.3); }
+    50% { background: rgba(255,255,255,0.1); }
+    100% { background: rgba(0,0,0,0.3); }
+  }
+
+  .controls {
+    display: flex;
+    gap: 10px;
+    margin-top: 15px;
+  }
+  .control-btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: var(--transition);
+    background: rgba(255,255,255,0.2);
+    color: white;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.3);
+  }
+  .control-btn:hover {
+    background: rgba(255,255,255,0.3);
+    transform: translateY(-2px);
+  }
+  .control-btn:active {
+    transform: translateY(0);
+  }
+
+  /* overlays & popups */
+  .overlay {
+    position:fixed;
+    left:0;
+    top:0;
+    width:100%;
+    height:100%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    z-index:1200;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(5px);
+    animation: fadeIn 0.3s ease-out;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  .modal{
+    background:rgba(15,15,15,0.95);
+    padding:28px;
+    border-radius:20px;
+    box-shadow:0 20px 60px rgba(0,0,0,0.8);
+    text-align:center;
+    color:#fff;
+    min-width:300px;
+    max-width:90%;
+    border: 1px solid rgba(255,255,255,0.1);
+    animation: modalSlide 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    position: relative;
+  }
+  @keyframes modalSlide {
+    from { transform: translateY(-50px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  .close-btn {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    background: rgba(255,255,255,0.1);
+    border: none;
+    color: white;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    font-size: 1.2rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: var(--transition);
+    z-index: 10;
+  }
+  .close-btn:hover {
+    background: rgba(255,0,0,0.7);
+    transform: scale(1.1);
+  }
+
+  .modal h2{
+    margin:6px 0 20px;
+    font-size:1.8rem;
+    background: linear-gradient(45deg, #ffd24d, #ff6b6b);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    padding-right: 30px;
+  }
+  .modal .btn{
+    margin:10px;
+    padding:12px 24px;
+    border-radius:12px;
+    border:none;
+    font-weight:800;
+    cursor:pointer;
+    transition: var(--transition);
+    font-size: 1rem;
+  }
+  .btn-play{
+    background:linear-gradient(145deg, #2ecc71, #27ae60);
+    color:#fff;
+    box-shadow: 0 4px 15px rgba(46, 204, 113, 0.4);
+  }
+  .btn-play:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 20px rgba(46, 204, 113, 0.6);
+  }
+  .btn-exit{
+    background:linear-gradient(145deg, #e74c3c, #c0392b);
+    color:#fff;
+    box-shadow: 0 4px 15px rgba(231, 76, 60, 0.4);
+  }
+  .btn-exit:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 20px rgba(231, 76, 60, 0.6);
+  }
+  .color-row{
+    display:flex;
+    gap:15px;
+    justify-content:center;
+    margin:20px 0;
+  }
+  .pick{
+    width:65px;
+    height:65px;
+    border-radius:50%;
+    border:4px solid #fff;
+    cursor:pointer;
+    box-shadow:0 8px 20px rgba(0,0,0,0.4);
+    transition: var(--transition);
+  }
+  .pick:hover {
+    transform: scale(1.1);
+    box-shadow: 0 12px 25px rgba(0,0,0,0.5);
+  }
+  .pick.red{background:#e74c3c}.pick.green{background:#27ae60}.pick.blue{background:#3498db}.pick.yellow{background:#f1c40f}
+
+  /* main menu */
+  #mainMenu{
+    position:fixed;
+    left:0;
+    top:0;
+    width:100%;
+    height:100%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    z-index:1500;
+  }
+  #mainMenu .menuBox{
+    background:rgba(10,10,10,0.9);
+    padding:40px;
+    border-radius:20px;
+    text-align:center;
+    max-width:500px;
+    width:90%;
+    border: 1px solid rgba(255,255,255,0.1);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+    position: relative;
+  }
+  #mainMenu .menuBox h1{
+    margin:0 0 20px;
+    font-size: 2.5rem;
+  }
+  #mainMenu .menuBox p {
+    margin-bottom: 25px;
+    opacity: 0.9;
+    font-size: 1.1rem;
+  }
+  #mainMenu .menuBox button{
+    margin:10px;
+    padding:14px 28px;
+    border-radius:12px;
+    border:none;
+    font-size:1.1rem;
+    cursor:pointer;
+    transition: var(--transition);
+    font-weight: 700;
+    min-width: 180px;
+  }
+  #mainMenu .menuBox button:hover {
+    transform: translateY(-3px);
+  }
+
+  /* Configuraciones modal */
+  .settings-option {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 15px 0;
+    padding: 10px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 10px;
+  }
+  .settings-option label {
+    font-weight: 600;
+  }
+  .slider {
+    width: 60px;
+    height: 30px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 15px;
+    position: relative;
+    cursor: pointer;
+  }
+  .slider::before {
+    content: '';
+    position: absolute;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: white;
+    top: 2px;
+    left: 2px;
+    transition: var(--transition);
+  }
+  .slider.active {
+    background: #2ecc71;
+  }
+  .slider.active::before {
+    transform: translateX(30px);
+  }
+
+  /* Score animation */
+  @keyframes scorePop {
+    0% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.3); opacity: 0.8; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .score-update {
+    animation: scorePop 0.6s ease-out;
+  }
+
+  /* Mobile optimizations */
+  @media (max-width:680px){
+    :root{
+      --card-w:62px;
+      --card-h:92px;
+    }
+    #deck,#topCard{
+      width:86px;
+      height:120px;
+      font-size:1.8rem;
+    }
+    header {
+      flex-direction: column;
+      text-align: center;
+    }
+    .game-info {
+      font-size: 0.8rem;
+      padding: 6px 12px;
+    }
+    .hand {
+      padding: 10px;
+      min-height: 120px;
+    }
+    .modal {
+      padding: 20px;
+    }
+    .color-row {
+      gap: 10px;
+    }
+    .pick {
+      width: 50px;
+      height: 50px;
+    }
+    .close-btn {
+      top: 10px;
+      right: 10px;
+      width: 25px;
+      height: 25px;
+      font-size: 1rem;
+    }
+  }
+
+  /* Dark mode support */
+  @media (prefers-color-scheme: dark) {
+    body {
+      background: linear-gradient(270deg,#1a1a2e,#16213e,#0f3460,#533483);
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- Control de música -->
+<button class="music-control" id="musicToggle">🎵</button>
+
+<header>
+  <h1>UNO ULTRA PRO — v10</h1>
+  <div class="game-info">
+    <span id="playerScore">Jugador: 0</span>
+    <span id="cpuScore">CPU: 0</span>
+    <span id="roundInfo">Ronda: 1</span>
+  </div>
+</header>
+
+<!-- Main menu (visible al inicio) -->
+<div id="mainMenu">
+  <div class="menuBox">
+    <button class="close-btn" onclick="closeMainMenu()">×</button>
+    <h1>UNO ULTRA PRO v10</h1>
+    <p>¡La experiencia definitiva de UNO! Mejores gráficos, animaciones y jugabilidad.</p>
+    <div style="margin-top:20px">
+      <button id="startBtn" style="background:linear-gradient(145deg,#3498db,#2980b9);color:#fff">▶ Iniciar partida</button>
+      <button id="settingsBtn" style="background:linear-gradient(145deg,#9b59b6,#8e44ad);color:#fff">⚙️ Configuraciones</button>
+      <button id="howToPlay" style="background:linear-gradient(145deg,#f39c12,#d35400);color:#fff">❓ Cómo jugar</button>
+      <button id="quitBtn" style="background:linear-gradient(145deg,#e74c3c,#c0392b);color:#fff">🚪 Salir</button>
+    </div>
+  </div>
+</div>
+
+<!-- Tablero -->
+<div style="width:100%;max-width:1100px">
+  <div id="cpuHand" class="hand" aria-hidden="true"></div>
+
+  <div class="center">
+    <div id="deck" title="Robar carta">🂠</div>
+    <div id="topCard"></div>
+  </div>
+
+  <div id="playerHand" class="hand" aria-label="Mano del jugador"></div>
+
+  <div style="width:100%;display:flex;justify-content:center;flex-direction:column;align-items:center;margin-top:15px">
+    <div id="status">Presiona Iniciar para comenzar</div>
+    <div class="controls">
+      <button class="control-btn" id="unoBtn" title="Grita UNO cuando te quede 1 carta">¡UNO!</button>
+      <button class="control-btn" id="passBtn" title="Pasar turno">Pasar turno</button>
+      <button class="control-btn" id="menuBtn" title="Volver al menú">Menú</button>
+    </div>
+  </div>
+</div>
+
+<!-- Color picker modal -->
+<div id="colorModal" class="overlay" style="display:none">
+  <div class="modal" role="dialog" aria-modal="true">
+    <button class="close-btn" onclick="hideColorPicker()">×</button>
+    <h2>Elige un color</h2>
+    <p>Selecciona el color que quieres jugar</p>
+    <div class="color-row">
+      <div class="pick red" data-color="red" title="Rojo"></div>
+      <div class="pick green" data-color="green" title="Verde"></div>
+      <div class="pick blue" data-color="blue" title="Azul"></div>
+      <div class="pick yellow" data-color="yellow" title="Amarillo"></div>
+    </div>
+  </div>
+</div>
+
+<!-- End game modal -->
+<div id="endModal" class="overlay" style="display:none">
+  <div class="modal">
+    <button class="close-btn" onclick="closeEndModal()">×</button>
+    <h2 id="endTitle">¡Ganaste!</h2>
+    <p id="endMessage">Felicidades por tu victoria</p>
+    <div style="margin-top:20px">
+      <button class="btn btn-play" id="playAgain">🔁 Jugar de nuevo</button>
+      <button class="btn btn-exit" id="backToMenu">🚪 Volver al menú</button>
+    </div>
+  </div>
+</div>
+
+<!-- How to play modal -->
+<div id="howToPlayModal" class="overlay" style="display:none">
+  <div class="modal">
+    <button class="close-btn" onclick="closeHowToPlay()">×</button>
+    <h2>Cómo jugar</h2>
+    <div style="text-align: left; max-height: 400px; overflow-y: auto; padding: 10px;">
+      <h3>🎯 Objetivo</h3>
+      <p>Ser el primero en quedarse sin cartas.</p>
+      
+      <h3>🃏 Reglas básicas</h3>
+      <ul>
+        <li>Juega una carta que coincida en color o número/símbolo con la carta superior</li>
+        <li>Las cartas especiales tienen efectos especiales</li>
+        <li>Si no puedes jugar, roba una carta del mazo</li>
+        <li>Grita "UNO" cuando te quede 1 carta</li>
+      </ul>
+      
+      <h3>🎨 Cartas especiales</h3>
+      <ul>
+        <li>🚫 Saltar: El siguiente jugador pierde su turno</li>
+        <li>↺ Reversa: Cambia el sentido del juego (en 2 jugadores = Saltar)</li>
+        <li>+2: El siguiente jugador roba 2 cartas</li>
+        <li>🌈 Comodín: Elige cualquier color</li>
+        <li>+4: Elige color y el siguiente roba 4 cartas</li>
+      </ul>
+    </div>
+    <div style="margin-top:20px">
+      <button class="btn btn-play" id="closeHowToPlay">Entendido</button>
+    </div>
+  </div>
+</div>
+
+<!-- Configuraciones modal -->
+<div id="settingsModal" class="overlay" style="display:none">
+  <div class="modal">
+    <button class="close-btn" onclick="closeSettings()">×</button>
+    <h2>Configuraciones</h2>
+    
+    <div class="settings-option">
+      <label for="musicToggleSetting">Música de fondo</label>
+      <div class="slider" id="musicToggleSetting"></div>
+    </div>
+    
+    <div class="settings-option">
+      <label for="soundEffects">Efectos de sonido</label>
+      <div class="slider active" id="soundEffects"></div>
+    </div>
+    
+    <div class="settings-option">
+      <label for="animations">Animaciones</label>
+      <div class="slider active" id="animations"></div>
+    </div>
+    
+    <div class="settings-option">
+      <label for="difficulty">Dificultad:</label>
+      <select id="difficulty" style="padding: 5px; border-radius: 5px; background: rgba(255,255,255,0.1); color: white; border: 1px solid rgba(255,255,255,0.3);">
+        <option value="easy">Fácil</option>
+        <option value="medium" selected>Normal</option>
+        <option value="hard">Difícil</option>
+      </select>
+    </div>
+    
+    <div style="margin-top:30px">
+      <button class="btn btn-play" onclick="saveSettings()">💾 Guardar</button>
+      <button class="btn btn-exit" onclick="closeSettings()">❌ Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Audio para la música -->
+<audio id="backgroundMusic" loop>
+  <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+</audio>
+
+<!-- Efectos de sonido para todas las acciones -->
+<audio id="cardSound" preload="auto">
+  <source src="https://www.soundjay.com/buttons/sounds/button-09.mp3" type="audio/mpeg">
+</audio>
+
+<audio id="winSound" preload="auto">
+  <source src="https://www.soundjay.com/misc/sounds/bell-ringing-05.mp3" type="audio/mpeg">
+</audio>
+
+<audio id="menuSound" preload="auto">
+  <source src="https://www.soundjay.com/buttons/sounds/button-03.mp3" type="audio/mpeg">
+</audio>
+
+<audio id="drawSound" preload="auto">
+  <source src="https://www.soundjay.com/misc/sounds/page-flip-01.mp3" type="audio/mpeg">
+</audio>
+
+<audio id="errorSound" preload="auto">
+  <source src="https://www.soundjay.com/buttons/sounds/button-10.mp3" type="audio/mpeg">
+</audio>
+
+<audio id="selectSound" preload="auto">
+  <source src="https://www.soundjay.com/buttons/sounds/button-04.mp3" type="audio/mpeg">
+</audio>
+
+<audio id="specialCardSound" preload="auto">
+  <source src="https://www.soundjay.com/misc/sounds/magic-wand-01.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+/* ======= UNO ULTRA PRO v10 - CON SONIDOS COMPLETOS Y MENÚ AUTOCERRABLE ======= */
+const COLORS = ['red','green','blue','yellow'];
+const ACTIONS = ['skip','reverse','draw2'];
+
+/* Estado mejorado */
+let deck = [], discard = [], playerHand = [], cpuHand = [];
+let playerTurn = true;
+let pendingDraw = 0;
+let skipNext = false;
+let waitingColor = false;
+let playerScore = 0, cpuScore = 0, roundCount = 1;
+let unoCalled = false;
+let musicEnabled = true;
+let soundEffectsEnabled = true;
+let animationsEnabled = true;
+let difficulty = 'medium';
+
+/* Elementos DOM */
+const deckEl = document.getElementById('deck');
+const topCardEl = document.getElementById('topCard');
+const playerHandEl = document.getElementById('playerHand');
+const cpuHandEl = document.getElementById('cpuHand');
+const statusEl = document.getElementById('status');
+const colorModal = document.getElementById('colorModal');
+const endModal = document.getElementById('endModal');
+const endTitle = document.getElementById('endTitle');
+const endMessage = document.getElementById('endMessage');
+const mainMenu = document.getElementById('mainMenu');
+const howToPlayModal = document.getElementById('howToPlayModal');
+const settingsModal = document.getElementById('settingsModal');
+const playerScoreEl = document.getElementById('playerScore');
+const cpuScoreEl = document.getElementById('cpuScore');
+const roundInfoEl = document.getElementById('roundInfo');
+const musicToggle = document.getElementById('musicToggle');
+
+/* Elementos de audio */
+const backgroundMusic = document.getElementById('backgroundMusic');
+const cardSound = document.getElementById('cardSound');
+const winSound = document.getElementById('winSound');
+const menuSound = document.getElementById('menuSound');
+const drawSound = document.getElementById('drawSound');
+const errorSound = document.getElementById('errorSound');
+const selectSound = document.getElementById('selectSound');
+const specialCardSound = document.getElementById('specialCardSound');
+
+/* 🎵 SISTEMA DE SONIDOS COMPLETO */
+function playBackgroundMusic() {
+  if (musicEnabled && backgroundMusic) {
+    try {
+      backgroundMusic.volume = 0.4;
+      backgroundMusic.play().catch(e => {
+        console.log('Audio requiere interacción del usuario');
+      });
+    } catch (error) {
+      console.log('Error reproduciendo música:', error);
+    }
+  }
+}
+
+function playSound(soundElement, volume = 0.3) {
+  if (soundEffectsEnabled && soundElement) {
+    try {
+      soundElement.volume = volume;
+      soundElement.currentTime = 0;
+      soundElement.play().catch(e => console.log('Error sonido:', e));
+    } catch (error) {
+      console.log('Error reproduciendo sonido');
+    }
+  }
+}
+
+/* Control de música */
+musicToggle.addEventListener('click', () => {
+  musicEnabled = !musicEnabled;
+  updateMusicButton();
+  playSound(selectSound);
+  if (musicEnabled) {
+    playBackgroundMusic();
+  } else {
+    backgroundMusic.pause();
+  }
+});
+
+function updateMusicButton() {
+  if (musicEnabled) {
+    musicToggle.innerHTML = '🎵';
+    musicToggle.style.background = 'rgba(46, 204, 113, 0.7)';
+    musicToggle.title = 'Música activada - Click para desactivar';
+  } else {
+    musicToggle.innerHTML = '🔇';
+    musicToggle.style.background = 'rgba(231, 76, 60, 0.7)';
+    musicToggle.title = 'Música desactivada - Click para activar';
+  }
+}
+
+/* ⚙️ SISTEMA DE CONFIGURACIONES */
+function showSettings() {
+  closeMainMenu(); // Cerrar menú principal automáticamente
+  settingsModal.style.display = 'flex';
+  playSound(menuSound);
+  
+  // Actualizar valores actuales en la UI
+  document.getElementById('musicToggleSetting').classList.toggle('active', musicEnabled);
+  document.getElementById('soundEffects').classList.toggle('active', soundEffectsEnabled);
+  document.getElementById('animations').classList.toggle('active', animationsEnabled);
+  document.getElementById('difficulty').value = difficulty;
+}
+
+function closeSettings() {
+  settingsModal.style.display = 'none';
+  playSound(menuSound);
+}
+
+function saveSettings() {
+  musicEnabled = document.getElementById('musicToggleSetting').classList.contains('active');
+  soundEffectsEnabled = document.getElementById('soundEffects').classList.contains('active');
+  animationsEnabled = document.getElementById('animations').classList.contains('active');
+  difficulty = document.getElementById('difficulty').value;
+  
+  updateMusicButton();
+  playSound(selectSound);
+  if (musicEnabled) {
+    playBackgroundMusic();
+  } else {
+    backgroundMusic.pause();
+  }
+  
+  closeSettings();
+  showMessage('✅ Configuraciones guardadas');
+}
+
+function showMessage(message) {
+  const oldMessage = statusEl.textContent;
+  statusEl.textContent = message;
+  setTimeout(() => {
+    statusEl.textContent = oldMessage;
+  }, 2000);
+}
+
+// Configurar toggles de settings
+document.querySelectorAll('.slider').forEach(slider => {
+  slider.addEventListener('click', function() {
+    this.classList.toggle('active');
+    playSound(selectSound);
+  });
+});
+
+/* 🎮 FUNCIONES DEL JUEGO CON SONIDOS */
+function closeMainMenu() {
+  mainMenu.style.display = 'none';
+  playSound(menuSound);
+}
+
+function showMainMenu() {
+  mainMenu.style.display = 'flex';
+  playSound(menuSound);
+}
+
+function closeEndModal() {
+  endModal.style.display = 'none';
+  showMainMenu();
+}
+
+function closeHowToPlay() {
+  howToPlayModal.style.display = 'none';
+  playSound(menuSound);
+}
+
+function buildDeck(){
+  const d = [];
+  COLORS.forEach(c=>{
+    d.push({type:'number',color:c,value:0});
+    for(let n=1;n<=9;n++){
+      d.push({type:'number',color:c,value:n});
+      d.push({type:'number',color:c,value:n});
+    }
+    ACTIONS.forEach(a=>{
+      d.push({type:a,color:c});
+      d.push({type:a,color:c});
+    });
+  });
+  for(let i=0;i<4;i++){ 
+    d.push({type:'wild',color:'wild'}); 
+    d.push({type:'draw4',color:'wild'}); 
+  }
+  return shuffle(d);
+}
+
+function shuffle(arr){
+  for(let i = arr.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function drawOne(to){
+  if(deck.length === 0){
+    if(discard.length <= 1){
+      deck = buildDeck();
+    } else {
+      const top = discard.pop();
+      deck = shuffle(discard);
+      discard = [top];
+    }
+  }
+  const c = deck.pop();
+  if(to) to.push(c);
+  
+  if (animationsEnabled) {
+    deckEl.classList.add('draw-pulse');
+    setTimeout(() => deckEl.classList.remove('draw-pulse'), 600);
+  }
+  
+  playSound(drawSound, 0.2);
+  return c;
+}
+
+function startGame(){
+  closeMainMenu(); // Cerrar menú automáticamente
+  howToPlayModal.style.display = 'none';
+  endModal.style.display = 'none';
+  colorModal.style.display = 'none';
+  settingsModal.style.display = 'none';
+  waitingColor = false;
+  unoCalled = false;
+
+  playSound(menuSound);
+
+  deck = buildDeck();
+  discard = [];
+  playerHand = [];
+  cpuHand = [];
+  
+  for(let i=0;i<7;i++){ 
+    drawOne(playerHand); 
+    drawOne(cpuHand); 
+  }
+  
+  let first = drawOne(null);
+  while(first.type === 'wild' || first.type === 'draw4'){
+    deck.unshift(first);
+    first = drawOne(null);
+  }
+  discard.push(first);
+  
+  playerTurn = true; 
+  pendingDraw = 0; 
+  skipNext = false;
+  
+  updateUI();
+  highlightPlayableCards();
+  setStatus('🎯 Tu turno — ¡Elige una carta jugable!', true);
+  
+  roundInfoEl.textContent = `Ronda: ${roundCount}`;
+  if (animationsEnabled) {
+    roundInfoEl.classList.add('score-update');
+    setTimeout(() => roundInfoEl.classList.remove('score-update'), 600);
+  }
+  
+  // Reproducir música después de iniciar el juego
+  setTimeout(playBackgroundMusic, 1000);
+}
+
+function setStatus(txt, isTurn = false){
+  statusEl.textContent = txt;
+  if(isTurn && animationsEnabled){
+    statusEl.classList.add('status-turn');
+  } else {
+    statusEl.classList.remove('status-turn');
+  }
+}
+
+function cardSymbol(c){
+  if(!c) return '';
+  if(c.type === 'number') return c.value;
+  if(c.type === 'skip') return '🚫';
+  if(c.type === 'reverse') return '↺';
+  if(c.type === 'draw2') return '+2';
+  if(c.type === 'draw4') return '+4';
+  if(c.type === 'wild') return '🌈';
+  return '?';
+}
+
+function renderTop(){
+  const top = discard[discard.length - 1];
+  topCardEl.className = '';
+  topCardEl.classList.add(top.color === 'wild' ? 'wild' : top.color);
+  topCardEl.innerHTML = '';
+  
+  const txt = document.createElement('div');
+  txt.textContent = cardSymbol(top);
+  topCardEl.appendChild(txt);
+  
+  const chosen = top.chosenColor || null;
+  if(chosen){
+    const mark = document.createElement('div');
+    mark.className = 'chosen-marker';
+    mark.style.background = chosen;
+    topCardEl.appendChild(mark);
+  }
+}
+
+function highlightPlayableCards(){
+  if (!animationsEnabled) return;
+  
+  const cards = playerHandEl.querySelectorAll('.card');
+  cards.forEach((cardEl, index) => {
+    const card = playerHand[index];
+    if(canPlayOnTop(card)){
+      cardEl.classList.add('playable');
+    } else {
+      cardEl.classList.remove('playable');
+    }
+  });
+}
+
+function updateUI(){
+  renderTop();
+
+  playerHandEl.innerHTML = '';
+  playerHand.forEach((c,i)=>{
+    const el = document.createElement('div');
+    el.className = 'card ' + (c.color === 'wild' ? 'wild' : c.color);
+    el.textContent = cardSymbol(c);
+    el.onclick = ()=> playerPlay(i);
+    playerHandEl.appendChild(el);
+  });
+
+  cpuHandEl.innerHTML = '';
+  cpuHand.forEach(()=> {
+    const el = document.createElement('div');
+    el.className = 'computer-card';
+    cpuHandEl.appendChild(el);
+  });
+
+  playerScoreEl.textContent = `Jugador: ${playerScore}`;
+  cpuScoreEl.textContent = `CPU: ${cpuScore}`;
+  
+  highlightPlayableCards();
+}
+
+function currentColor(){
+  const top = discard[discard.length - 1];
+  if(!top) return null;
+  if(top.color === 'wild'){
+    return top.chosenColor || null;
+  }
+  return top.color;
+}
+
+function canPlayOnTop(card){
+  const top = discard[discard.length - 1];
+  const curColor = currentColor();
+  
+  if(top.color === 'wild' && !top.chosenColor){
+    return (card.type === 'wild' || card.type === 'draw4');
+  }
+  
+  if(card.color !== 'wild' && curColor && card.color === curColor) return true;
+  if(card.type === 'number' && top.type === 'number' && card.value === top.value) return true;
+  if(card.type !== 'number' && card.type === top.type) return true;
+  if(card.color === 'wild') return true;
+  
+  return false;
+}
+
+function applyCard(card, who){
+  discard.push(card);
+  
+  // Sonido diferente para cartas especiales
+  if (card.type === 'wild' || card.type === 'draw4' || card.type === 'skip' || card.type === 'reverse' || card.type === 'draw2') {
+    playSound(specialCardSound);
+  } else {
+    playSound(cardSound);
+  }
+
+  if(card.type === 'skip') skipNext = true;
+  if(card.type === 'reverse') skipNext = true;
+  if(card.type === 'draw2') pendingDraw += 2;
+  if(card.type === 'draw4') pendingDraw += 4;
+
+  if(card.type === 'wild' || card.type === 'draw4'){
+    if(who === 'player'){
+      waitingColor = true; 
+      showColorPicker();
+      updateUI();
+      return;
+    } else {
+      const pick = cpuPickColor();
+      discard[discard.length - 1].chosenColor = pick;
+      endTurn();
+      return;
+    }
+  }
+
+  endTurn();
+}
+
+function endTurn(){
+  if(checkWin()) return;
+
+  playerTurn = !playerTurn;
+  unoCalled = false;
+
+  if(pendingDraw > 0){
+    if(playerTurn){
+      setStatus(`⚠️ Robas ${pendingDraw} cartas por penalización`, false);
+      setTimeout(() => {
+        for(let i=0;i<pendingDraw;i++) drawOne(playerHand);
+        pendingDraw = 0;
+        skipNext = false;
+        playerTurn = false;
+        updateUI();
+        setTimeout(()=> cpuTurn(), 800);
+      }, 1000);
+      return;
+    } else {
+      setStatus(`🤖 CPU roba ${pendingDraw} cartas`, false);
+      setTimeout(() => {
+        for(let i=0;i<pendingDraw;i++) drawOne(cpuHand);
+        pendingDraw = 0;
+        skipNext = false;
+        playerTurn = true; 
+        updateUI();
+      }, 1000);
+      return;
+    }
+  }
+
+  if(skipNext){
+    skipNext = false;
+    playerTurn = !playerTurn;
+    setStatus(playerTurn ? '🎯 Turno saltado - ¡Juegas otra vez!' : '🤖 CPU pierde turno', playerTurn);
+  } else {
+    setStatus(playerTurn ? '🎯 Tu turno' : '🤖 Turno CPU', playerTurn);
+  }
+
+  updateUI();
+
+  if(!playerTurn){
+    setTimeout(()=> cpuTurn(), 1000);
+  }
+}
+
+function playerPlay(index){
+  if(waitingColor) return;
+  if(!playerTurn) return;
+  
+  const card = playerHand[index];
+  if(!canPlayOnTop(card)){
+    setStatus('❌ Carta no jugable - elige otra', true);
+    playSound(errorSound);
+    return;
+  }
+
+  if(playerHand.length === 2 && !unoCalled){
+    setStatus('⚠️ ¡Debes gritar UNO antes de jugar!', true);
+    playSound(errorSound);
+    setTimeout(() => {
+      drawOne(playerHand);
+      setStatus('➕ Robas 1 carta por no decir UNO', true);
+      updateUI();
+    }, 1500);
+    return;
+  }
+
+  playerHand.splice(index,1);
+  applyCard(card, 'player');
+  updateUI();
+}
+
+function cpuPickColor(){
+  const counts = {red:0,green:0,blue:0,yellow:0};
+  cpuHand.forEach(c=>{ if(c.color && c.color !== 'wild') counts[c.color]++; });
+  let best='red', max=-1;
+  for(const k of COLORS){ if(counts[k] > max){ max = counts[k]; best=k; } }
+  return best;
+}
+
+function cpuTurn(){
+  if(waitingColor) return;
+  
+  setStatus('🤖 CPU pensando...', false);
+  
+  setTimeout(() => {
+    const playableIndex = cpuHand.findIndex(c => canPlayOnTop(c));
+    
+    if(playableIndex >= 0){
+      const card = cpuHand.splice(playableIndex,1)[0];
+      
+      if (animationsEnabled) {
+        const cpuCards = cpuHandEl.querySelectorAll('.computer-card');
+        if(cpuCards[playableIndex]) {
+          cpuCards[playableIndex].classList.add('playing');
+          setTimeout(() => cpuCards[playableIndex].classList.remove('playing'), 500);
+        }
+      }
+      
+      if(cpuHand.length === 1){
+        setStatus('🤖 ¡La CPU grita UNO!', false);
+      }
+      
+      applyCard(card, 'cpu');
+    } else {
+      setStatus('🤖 CPU roba una carta', false);
+      const drawn = drawOne(cpuHand);
+      updateUI();
+      
+      setTimeout(() => {
+        if(canPlayOnTop(drawn)){
+          cpuHand.pop();
+          applyCard(drawn, 'cpu');
+        } else {
+          playerTurn = true;
+          updateUI();
+          setStatus('🎯 Tu turno - CPU no pudo jugar', true);
+        }
+      }, 800);
+    }
+  }, difficulty === 'easy' ? 1500 : difficulty === 'hard' ? 500 : 1000);
+}
+
+function showColorPicker(){
+  colorModal.style.display = 'flex';
+  playSound(menuSound);
+}
+
+function hideColorPicker(){ 
+  colorModal.style.display = 'none'; 
+  waitingColor = false; 
+  playSound(menuSound);
+}
+
+document.querySelectorAll('.pick').forEach(el=>{
+  el.addEventListener('click', ()=>{
+    const color = el.dataset.color;
+    discard[discard.length - 1].chosenColor = color;
+    playSound(selectSound);
+    hideColorPicker();
+    endTurn();
+    updateUI();
+  });
+});
+
+deckEl.addEventListener('click', ()=>{
+  if(waitingColor) return;
+  if(!playerTurn) return;
+  
+  if(pendingDraw > 0){
+    setStatus(`Robando ${pendingDraw} cartas por penalización`, false);
+    for(let i=0;i<pendingDraw;i++) drawOne(playerHand);
+    pendingDraw = 0;
+    skipNext = false;
+    playerTurn = false;
+    updateUI();
+    setTimeout(()=> cpuTurn(), 800);
+    return;
+  }
+  
+  drawOne(playerHand);
+  setStatus('➕ Robaste 1 carta - pasa turno', false);
+  updateUI();
+  
+  setTimeout(() => {
+    playerTurn = false;
+    updateUI();
+    setTimeout(()=> cpuTurn(), 600);
+  }, 800);
+});
+
+document.getElementById('unoBtn').addEventListener('click', ()=>{
+  if(playerHand.length === 1 && !unoCalled){
+    unoCalled = true;
+    setStatus('✅ ¡UNO llamado!', true);
+    playSound(selectSound);
+  } else if(playerHand.length !== 1){
+    setStatus('❌ Solo puedes decir UNO con 1 carta', true);
+    playSound(errorSound);
+  }
+});
+
+document.getElementById('passBtn').addEventListener('click', ()=>{
+  if(waitingColor) return;
+  if(!playerTurn) return;
+  if(pendingDraw > 0) return;
+  
+  setStatus('⏭️ Pasas turno', false);
+  playerTurn = false;
+  updateUI();
+  playSound(menuSound);
+  setTimeout(()=> cpuTurn(), 600);
+});
+
+document.getElementById('menuBtn').addEventListener('click', ()=>{
+  showMainMenu();
+  backgroundMusic.pause();
+});
+
+function checkWin(){
+  if(playerHand.length === 0){
+    playerScore += calculateScore(cpuHand);
+    if (animationsEnabled) {
+      playerScoreEl.classList.add('score-update');
+      setTimeout(() => playerScoreEl.classList.remove('score-update'), 600);
+    }
+    playSound(winSound, 0.5);
+    showEnd('🎉 ¡Ganaste!', `Puntuación: ${playerScore} - CPU: ${cpuScore}`);
+    return true;
+  }
+  if(cpuHand.length === 0){
+    cpuScore += calculateScore(playerHand);
+    if (animationsEnabled) {
+      cpuScoreEl.classList.add('score-update');
+      setTimeout(() => cpuScoreEl.classList.remove('score-update'), 600);
+    }
+    showEnd('😢 Gana la CPU', `Puntuación: Jugador: ${playerScore} - CPU: ${cpuScore}`);
+    return true;
+  }
+  return false;
+}
+
+function calculateScore(hand){
+  let score = 0;
+  hand.forEach(card => {
+    if(card.type === 'number') score += card.value;
+    else if(['skip','reverse','draw2'].includes(card.type)) score += 20;
+    else if(['wild','draw4'].includes(card.type)) score += 50;
+  });
+  return score;
+}
+
+function showEnd(title, message){
+  endTitle.textContent = title;
+  endMessage.textContent = message;
+  endModal.style.display = 'flex';
+  roundCount++;
+  
+  backgroundMusic.pause();
+}
+
+/* EVENT LISTENERS MEJORADOS - CIERRE AUTOMÁTICO DEL MENÚ */
+document.getElementById('playAgain').addEventListener('click', ()=>{
+  endModal.style.display = 'none';
+  playSound(selectSound);
+  startGame();
+});
+
+document.getElementById('backToMenu').addEventListener('click', ()=>{
+  endModal.style.display = 'none';
+  playSound(menuSound);
+  showMainMenu();
+});
+
+document.getElementById('startBtn').addEventListener('click', ()=> startGame());
+document.getElementById('settingsBtn').addEventListener('click', ()=> showSettings());
+document.getElementById('howToPlay').addEventListener('click', ()=> {
+  closeMainMenu(); // Cerrar menú automáticamente
+  howToPlayModal.style.display = 'flex';
+  playSound(menuSound);
+});
+document.getElementById('closeHowToPlay').addEventListener('click', ()=> {
+  closeHowToPlay();
+});
+document.getElementById('quitBtn').addEventListener('click', ()=> {
+  playSound(menuSound);
+  if(confirm('¿Estás seguro de que quieres salir?')){
+    window.close();
+  }
+});
+
+/* INICIALIZACIÓN */
+updateUI();
+setStatus('Presiona INICIAR para empezar');
+updateMusicButton();
+
+// Permitir que la música se active con cualquier click
+document.addEventListener('click', function initAudio() {
+  playBackgroundMusic();
+  document.removeEventListener('click', initAudio);
+});
+
+console.log('UNO ULTRA PRO v10 - Sonidos completos y menú autocerrable ✅');
+</script>
+</body>
+</html>
